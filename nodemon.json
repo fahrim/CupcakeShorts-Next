@@ -1,0 +1,6 @@
+{
+  "watch": ["server.ts", "src"],
+  "ext": "ts,tsx,js,jsx",
+  "ignore": ["public/videos/*"],
+  "exec": "npx tsx server.ts"
+}

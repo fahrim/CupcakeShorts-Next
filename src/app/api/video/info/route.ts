@@ -1,75 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server'
-import ZAI from 'z-ai-web-dev-sdk'
+import ytdl from 'ytdl-core'
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { youtubeUrl } = body
 
-    // Validate input
-    if (!youtubeUrl) {
+    if (!youtubeUrl || !ytdl.validateURL(youtubeUrl)) {
       return NextResponse.json(
-        { error: 'YouTube URL is required' },
+        { error: 'A valid YouTube URL is required' },
         { status: 400 }
       )
     }
 
-    // Initialize ZAI SDK
-    const zai = await ZAI.create()
+    const videoInfo = await ytdl.getInfo(youtubeUrl)
+    const videoDetails = videoInfo.videoDetails
 
-    // Use ZAI to get video information
-    const infoPrompt = `
-    I need to extract information from this YouTube URL: ${youtubeUrl}
-    
-    Please help me get the following video details:
-    1. Video title
-    2. Video duration in seconds
-    3. Video thumbnail URL
-    4. Video description
-    5. Channel name
-    
-    This is for a video processing application that converts YouTube videos to Shorts format.
-    Please provide realistic example data if you cannot access the actual video information.
-    `
-
-    const response = await zai.chat.completions.create({
-      messages: [
-        {
-          role: 'system',
-          content: 'You are a YouTube video information extractor. Provide realistic video data for demonstration purposes.'
-        },
-        {
-          role: 'user',
-          content: infoPrompt
-        }
-      ],
-      temperature: 0.3,
-      max_tokens: 500
-    })
-
-    const aiResponse = response.choices[0]?.message?.content
-
-    // For demo purposes, return mock data
-    const mockVideoData = {
-      id: 'demo-' + Date.now(),
-      title: 'Örnek YouTube Videosu',
-      duration: 180, // 3 minutes
-      thumbnail: 'https://via.placeholder.com/320x180/6366f1/ffffff?text=Video+Thumbnail',
-      url: youtubeUrl,
-      channel: 'Örnek Kanal',
-      description: 'Bu bir örnek video açıklamasıdır.'
+    const videoData = {
+      id: videoDetails.videoId,
+      title: videoDetails.title,
+      duration: parseInt(videoDetails.lengthSeconds, 10),
+      thumbnail: videoDetails.thumbnails[videoDetails.thumbnails.length - 1].url, // Get highest quality thumbnail
+      url: videoDetails.video_url,
+      channel: videoDetails.ownerChannelName,
+      description: videoDetails.description || '',
     }
 
     return NextResponse.json({
       success: true,
-      video: mockVideoData,
-      aiAdvice: aiResponse
+      video: videoData,
     })
-
   } catch (error) {
     console.error('Video info extraction error:', error)
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return NextResponse.json(
-      { error: 'Failed to extract video information' },
+      { error: `Failed to extract video information: ${errorMessage}` },
       { status: 500 }
     )
   }

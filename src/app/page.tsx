@@ -451,26 +451,11 @@ export default function Home() {
       const data = await response.json()
 
       if (data.success) {
-        // Simulate progress with the processing steps
-        const steps = data.processingSteps
-        for (let i = 0; i < steps.length; i++) {
-          await new Promise(resolve => setTimeout(resolve, 800))
-          setProcessing(prev => ({
-            ...prev,
-            progress: steps[i].progress,
-            status: steps[i].step
-          }))
-        }
-
-        // Create actual downloadable content
-        const videoBlob = await createProcessedVideo()
-        const downloadUrl = URL.createObjectURL(videoBlob)
-
         setProcessing(prev => ({
           ...prev,
           isProcessing: false,
           status: 'İşlem tamamlandı!',
-          downloadUrl: downloadUrl
+          downloadUrl: data.downloadUrl
         }))
 
         toast({
@@ -494,43 +479,13 @@ export default function Home() {
     }
   }
 
-  const createProcessedVideo = async (): Promise<Blob> => {
-    // Create a mock processed video (in real app, this would be actual video processing)
-    // For demo purposes, we'll create a text file with processing info
-    const aspectRatio = ASPECT_RATIOS[selectedAspectRatio as keyof typeof ASPECT_RATIOS]
-    const actualRatio = cropFrame.width / cropFrame.height
-    const processingInfo = `
-CupcakeShorts Video İşleme Sonuçları
-====================================
-
-Video URL: ${videoData?.url}
-En-Boy Oranı: ${selectedAspectRatio} (${aspectRatio.label} - ${aspectRatio.width}:${aspectRatio.height})
-Kalite: ${selectedQuality}
-Segment: ${selectedSegment.start}s - ${selectedSegment.end}s
-
-Kadraj Bilgileri (Pixel Bazlı):
-- X: ${cropFrame.x.toFixed(0)}px
-- Y: ${cropFrame.y.toFixed(0)}px
-- Genişlik: ${cropFrame.width.toFixed(0)}px
-- Yükseklik: ${cropFrame.height.toFixed(0)}px
-- Hesaplanan Oran: ${actualRatio.toFixed(3)}
-- Beklenen Oran: ${(aspectRatio.width / aspectRatio.height).toFixed(3)}
-- Container: ${containerDimensions.width.toFixed(0)}x${containerDimensions.height.toFixed(0)}px
-
-İşlem tamamlandı! Bu bir demo versiyonudur.
-Gerçek uygulamada bu dosya işlenmiş video olacaktır.
-    `
-    
-    return new Blob([processingInfo], { type: 'text/plain' })
-  }
-
   const handleDownload = async () => {
     if (processing.downloadUrl) {
       try {
         // Create a temporary link and trigger download
         const link = document.createElement('a')
         link.href = processing.downloadUrl
-        link.download = `cupcake-shorts-${Date.now()}.txt`
+        link.download = `cupcake-shorts-${Date.now()}.mp4`
         document.body.appendChild(link)
         link.click()
         document.body.removeChild(link)
